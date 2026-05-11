@@ -15,7 +15,6 @@ import android.os.Environment
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -24,12 +23,12 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.salim_sarvarov.myreminder.R
+import com.salim_sarvarov.myreminder.databinding.ActivityEditBinding
+import com.salim_sarvarov.myreminder.databinding.DateDayofweekDialogBinding
+import com.salim_sarvarov.myreminder.databinding.EventCodeDialogLayoutBinding
+import com.salim_sarvarov.myreminder.databinding.TextInputDialogBinding
 import com.squareup.picasso.Picasso
 import jp.wasabeef.picasso.transformations.RoundedCornersTransformation
-import kotlinx.android.synthetic.main.activity_edit.*
-import kotlinx.android.synthetic.main.date_dayofweek_dialog.view.*
-import kotlinx.android.synthetic.main.event_code_dialog_layout.*
-import kotlinx.android.synthetic.main.text_input_dialog.view.*
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -42,6 +41,7 @@ import kotlin.collections.ArrayList
     "RECEIVER_NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS", "DEPRECATION"
 )
 class EditActivity : AppCompatActivity() {
+    private lateinit var bindingEdit: ActivityEditBinding
     private var photoFileName = ""
     private var photoName = ""
     private var id = 0
@@ -57,7 +57,6 @@ class EditActivity : AppCompatActivity() {
     private var dbHelper: DBHelper? = null
     private var db: SQLiteDatabase? = null
     private var cursor: Cursor? = null
-    private var imPhoto: ImageView? = null
     private var evId = ""
     private var evCode = ""
     private var evTitle = ""
@@ -72,15 +71,13 @@ class EditActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_edit)
+        bindingEdit = ActivityEditBinding.inflate(layoutInflater)
+        setContentView(bindingEdit.root)
+
         dbHelper = DBHelper(this)
         db = dbHelper!!.writableDatabase
-        //cursor = db?.query("events", null, null, null, null, null, null)
-        //dbCount = cursor?.count!!
         setMinMaxDb()
-        //cursor?.close()
 
-        imPhoto = findViewById(R.id.im_photo)
         monthArray.addAll(resources.getStringArray(R.array.month_array))
         photoIsChanged = false
         val actionBar = supportActionBar
@@ -88,61 +85,61 @@ class EditActivity : AppCompatActivity() {
         mode = intent.getStringExtra("mode").toString()
         if (mode == "add_new") {
             actionBar?.title = "Новая запись"
-            prev_btn.visibility = View.INVISIBLE
-            next_btn.visibility = View.INVISIBLE
-            delete_btn.visibility = View.INVISIBLE
-            tv_id.text = "Новая запись"
+            bindingEdit.prevBtn.visibility = View.INVISIBLE
+            bindingEdit.nextBtn.visibility = View.INVISIBLE
+            bindingEdit.deleteBtn.visibility = View.INVISIBLE
+            bindingEdit.tvId.text = "Новая запись"
         } else {  //  новая запись
             actionBar?.title = "Редактирование"
             id = (intent.getStringExtra("recordId")?.toInt() ?: foundCurrentId("")) as Int
             showDbRecord()
         }
 
-        prev_btn.setOnClickListener {
+        bindingEdit.prevBtn.setOnClickListener {
             if (id > minId) id--
             foundCurrentId("prev")
             showDbRecord()
         }
 
-        next_btn.setOnClickListener {
+        bindingEdit.nextBtn.setOnClickListener {
             if (id < maxId) id++
             foundCurrentId("next")
             showDbRecord()
         }
 
-        next_btn.setOnLongClickListener {
+        bindingEdit.nextBtn.setOnLongClickListener {
             id = maxId
             foundCurrentId("prev")
             showDbRecord()
             return@setOnLongClickListener true
         }
 
-        prev_btn.setOnLongClickListener {
+        bindingEdit.prevBtn.setOnLongClickListener {
             id = minId
             foundCurrentId("next")
             showDbRecord()
             return@setOnLongClickListener true
         }
 
-        tv_fio_0.setOnClickListener {
+        bindingEdit.tvFio0.setOnClickListener {
             inputMode = "fioMode"
             inputTitle = "Введите ФИО персоны"
             showFioDialog()
         }
 
-        tv_dop_btn.setOnClickListener {
+        bindingEdit.tvDopBtn.setOnClickListener {
             inputMode = "DescriptionMode"
             inputTitle = "Введите доп-сведения"
             showFioDialog()
         }
 
-        tv_event_btn.setOnClickListener {
+        bindingEdit.tvEventBtn.setOnClickListener {
             inputMode = "EventMode"
             inputTitle = "Введите событие, напоминание"
             showFioDialog()
         }
 
-        im_photo.setOnClickListener {
+        bindingEdit.imPhoto.setOnClickListener {
             requestStoragePermission()
             val gallery = Intent()
             gallery.type = "image/*"
@@ -152,7 +149,7 @@ class EditActivity : AppCompatActivity() {
             )
         }
 
-        delete_btn.setOnClickListener {
+        bindingEdit.deleteBtn.setOnClickListener {
             val builder = AlertDialog.Builder(this)
             builder.setTitle("Удаление записи")
             builder.setMessage("Вы уверены, что хотите удалить запись?")
@@ -171,8 +168,8 @@ class EditActivity : AppCompatActivity() {
             builder.show()
         }
 
-        save_btn.setOnClickListener {
-            if (tv_code.text.toString() == "?") {
+        bindingEdit.saveBtn.setOnClickListener {
+            if (bindingEdit.tvCode.text.toString() == "?") {
                 val builder = AlertDialog.Builder(this)
                 builder.setTitle("Код записи не выбран (?)")
                 builder.setMessage("Необходимо выбрать из списка тип сообщения!")
@@ -197,14 +194,13 @@ class EditActivity : AppCompatActivity() {
             }
         }
 
-        tv_date_btn.setOnClickListener {
+        bindingEdit.tvDateBtn.setOnClickListener {
             weekArray.addAll(resources.getStringArray(R.array.week_array))
             numArray.addAll(resources.getStringArray(R.array.num_array))
             if (evCode == "dayofweek") {
-                val weekDialogView =
-                    LayoutInflater.from(this).inflate(R.layout.date_dayofweek_dialog, null)
+                val binding = DateDayofweekDialogBinding.inflate(LayoutInflater.from(this))
                 val builder = AlertDialog.Builder(this)
-                    .setView(weekDialogView)
+                    .setView(binding.root)
                     .setTitle("Установите нужный день")
                 val dayOfWeekDialog = builder.show()
                 var num = 0
@@ -217,11 +213,11 @@ class EditActivity : AppCompatActivity() {
                 var weekStr = weekArray[week]
                 var monStr = monthArray[mon]
 
-                weekDialogView.sb_num.progress = num
-                weekDialogView.sb_week.progress = week
-                weekDialogView.sb_mon.progress = mon
+                binding.sbNum.progress = num
+                binding.sbWeek.progress = week
+                binding.sbMon.progress = mon
 
-                weekDialogView.sb_num?.setOnSeekBarChangeListener(object :
+                binding.sbNum.setOnSeekBarChangeListener(object :
                     SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(
                         seek: SeekBar,
@@ -231,7 +227,7 @@ class EditActivity : AppCompatActivity() {
                         num = progress
                         numEnd = dateStrEnd(num, week)
                         numStr = numArray[num] + numEnd
-                        weekDialogView.tv_num.text = numStr
+                        binding.tvNum.text = numStr
                     }
 
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {
@@ -243,7 +239,7 @@ class EditActivity : AppCompatActivity() {
                     }
                 })
 
-                weekDialogView.sb_week?.setOnSeekBarChangeListener(object :
+                binding.sbWeek.setOnSeekBarChangeListener(object :
                     SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(
                         seek: SeekBar,
@@ -253,9 +249,9 @@ class EditActivity : AppCompatActivity() {
                         week = progress
                         numEnd = dateStrEnd(num, week)
                         numStr = numArray[num] + numEnd
-                        weekDialogView.tv_num.text = numStr
+                        binding.tvNum.text = numStr
                         weekStr = weekArray[week]
-                        weekDialogView.tv_dayofweek.text = weekStr
+                        binding.tvDayofweek.text = weekStr
                     }
 
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {
@@ -267,7 +263,7 @@ class EditActivity : AppCompatActivity() {
                     }
                 })
 
-                weekDialogView.sb_mon?.setOnSeekBarChangeListener(object :
+                binding.sbMon.setOnSeekBarChangeListener(object :
                     SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(
                         seek: SeekBar,
@@ -276,7 +272,7 @@ class EditActivity : AppCompatActivity() {
                     ) {
                         mon = progress
                         monStr = monthArray[mon]
-                        weekDialogView.tv_mon.text = monStr
+                        binding.tvMon.text = monStr
                     }
 
                     override fun onStartTrackingTouch(seekBar: SeekBar?) {
@@ -288,14 +284,14 @@ class EditActivity : AppCompatActivity() {
                     }
                 })
 
-                weekDialogView.ok_btn.setOnClickListener {
+                binding.okBtn.setOnClickListener {
                     dayOfWeekDialog.dismiss()
                     val dateStr = "$numStr $weekStr $monStr"
-                    tv_date.text = dateStr
+                    bindingEdit.tvDate.text = dateStr
                     evDate = dateStr
                 }
 
-                weekDialogView.cancel_btn.setOnClickListener {
+                binding.cancelBtn.setOnClickListener {
                     dayOfWeekDialog.dismiss()
                 }
 
@@ -315,8 +311,8 @@ class EditActivity : AppCompatActivity() {
                         if (evCode == "holiday") dateStr = "$dayOfMonth ${monthArray[monthOfYear]}"
                         if (evCode == "pay") {
                             dateStr = dayOfMonth.toString()
-                            tv_date.text = "$dateStr число месяца"
-                        } else tv_date.text = dateStr
+                            bindingEdit.tvDate.text = "$dateStr число месяца"
+                        } else bindingEdit.tvDate.text = dateStr
                         evDate = dateStr
                     }
                 val datePickerDialog = DatePickerDialog(
@@ -327,7 +323,7 @@ class EditActivity : AppCompatActivity() {
             }
         }
 
-        enter_code_btn.setOnClickListener {
+        bindingEdit.enterCodeBtn.setOnClickListener {
             inputTitle = "Выберите тип сообщения"
             showCodeDialog()
         }
@@ -368,46 +364,49 @@ class EditActivity : AppCompatActivity() {
     }
 
     private fun showCodeDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.event_code_dialog_layout, null)
+        val binding = EventCodeDialogLayoutBinding.inflate(LayoutInflater.from(this))
         val builder = AlertDialog.Builder(this)
-            .setView(dialogView)
+            .setView(binding.root)
             .setTitle(inputTitle)
         val codeAlertDialog = builder.show()
+
         when (inputMode) {
-            "holiday" -> codeAlertDialog.rb_holiday.isChecked = true
-            "bday" -> codeAlertDialog.rb_bday.isChecked = true
-            "dday" -> codeAlertDialog.rb_dday.isChecked = true
-            "marriage" -> codeAlertDialog.rb_marriage.isChecked = true
-            "pay" -> codeAlertDialog.rb_pay.isChecked = true
-            "memory" -> codeAlertDialog.rb_memory.isChecked = true
-            "dayofweek" -> codeAlertDialog.rb_day_of_week.isChecked = true
+            "holiday" -> binding.rbHoliday.isChecked = true
+            "bday" -> binding.rbBday.isChecked = true
+            "dday" -> binding.rbDday.isChecked = true
+            "marriage" -> binding.rbMarriage.isChecked = true
+            "pay" -> binding.rbPay.isChecked = true
+            "memory" -> binding.rbMemory.isChecked = true
+            "dayofweek" -> binding.rbDayOfWeek.isChecked = true
         }
-        dialogView.ok_btn.setOnClickListener {
-            if (codeAlertDialog.rb_holiday.isChecked) inputMode = "holiday"
-            if (codeAlertDialog.rb_day_of_week.isChecked) inputMode = "dayofweek"
-            if (codeAlertDialog.rb_memory.isChecked) inputMode = "memory"
-            if (codeAlertDialog.rb_bday.isChecked) {
+
+        binding.okBtn.setOnClickListener {
+            if (binding.rbHoliday.isChecked) inputMode = "holiday"
+            if (binding.rbDayOfWeek.isChecked) inputMode = "dayofweek"
+            if (binding.rbMemory.isChecked) inputMode = "memory"
+            if (binding.rbBday.isChecked) {
                 inputMode = "bday"
                 evCode = "День рождения"
-                tv_title.text = "День рождения"
+                bindingEdit.tvTitle.text = "День рождения"
                 evTitle = "День рождения"
             }
-            if (codeAlertDialog.rb_dday.isChecked) {
+            if (binding.rbDday.isChecked) {
                 inputMode = "dday"
                 evCode = "День памяти"
-                tv_title.text = "День памяти"
+                bindingEdit.tvTitle.text = "День памяти"
                 evTitle = "День памяти"
             }
-            if (codeAlertDialog.rb_marriage.isChecked) {
+            if (binding.rbMarriage.isChecked) {
                 inputMode = "marriage"
                 evCode = "День свадьбы"
-                tv_title.text = "День свадьбы"
+                bindingEdit.tvTitle.text = "День свадьбы"
                 evTitle = "День свадьбы"
             }
-            if (codeAlertDialog.rb_pay.isChecked) inputMode = "pay"
-            tv_code.text = inputMode
+            if (binding.rbPay.isChecked) inputMode = "pay"
+
+            bindingEdit.tvCode.text = inputMode
             evCode = inputMode
-            //newCode = inputMode
+
             when (evCode) {
                 "bday" -> photoName = "tort.jpg"
                 "dday" -> photoName = "calendar.jpg"
@@ -419,52 +418,54 @@ class EditActivity : AppCompatActivity() {
             evPhoto = photoName
             codeAlertDialog.dismiss()
         }
-        dialogView.cancel_btn.setOnClickListener {
+
+        binding.cancelBtn.setOnClickListener {
             codeAlertDialog.dismiss()
         }
     }
 
     private fun showFioDialog() {
-        val mDialogView = LayoutInflater.from(this).inflate(R.layout.text_input_dialog, null)
+        val binding = TextInputDialogBinding.inflate(LayoutInflater.from(this))
         val mBuilder = AlertDialog.Builder(this)
-            .setView(mDialogView)
+            .setView(binding.root)
             .setTitle(inputTitle)
-        mDialogView.dialogNameEt.setText(inputText)
+
+        binding.dialogNameEt.setText(inputText)
         if (mode == "list") {
             when (inputMode) {
                 "fioMode" -> {
-                    mDialogView.dialogNameEt.setText(evFio)
+                    binding.dialogNameEt.setText(evFio)
                 }
                 "DescriptionMode" -> {
-                    mDialogView.dialogNameEt.setText(evDesc)
+                    binding.dialogNameEt.setText(evDesc)
                 }
                 "EventMode" -> {
-                    mDialogView.dialogNameEt.setText(evTitle)
+                    binding.dialogNameEt.setText(evTitle)
                 }
             }
         }
 
         val mAlertDialog = mBuilder.show()
 
-        mDialogView.SaveBtn.setOnClickListener {
+        binding.SaveBtn.setOnClickListener {
             mAlertDialog.dismiss()
-            val name = mDialogView.dialogNameEt.text.toString()
+            val name = binding.dialogNameEt.text.toString()
             when (inputMode) {
                 "fioMode" -> {
-                    tv_fio.text = name
+                    bindingEdit.tvFio.text = name
                     evFio = name
                 }
                 "DescriptionMode" -> {
-                    tv_description.text = name
+                    bindingEdit.tvDescription.text = name
                     evDesc = name
                 }
                 "EventMode" -> {
-                    tv_title.text = name
+                    bindingEdit.tvTitle.text = name
                     evTitle = name
                 }
             }
         }
-        mDialogView.CancelBtn.setOnClickListener {
+        binding.CancelBtn.setOnClickListener {
             mAlertDialog.dismiss()
         }
     }
@@ -496,11 +497,10 @@ class EditActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 123 && resultCode == RESULT_OK) {
             imageUri = data?.data!!
-            val imPhoto = findViewById<ImageView>(R.id.im_photo)
             try {
                 Picasso.get()
                     .load(imageUri)
-                    .into(imPhoto)
+                    .into(bindingEdit.imPhoto)
             } catch (e: Throwable) {
                 e.printStackTrace()
             }
@@ -534,32 +534,30 @@ class EditActivity : AppCompatActivity() {
         cursor = db?.query("events", null, null, null, null, null, null)
         val recCount = cursor?.count!!
         cursor?.close()
-        tv_id.text = "Запись: $evId  Занято: $recCount  Last: $maxId"
+        bindingEdit.tvId.text = "Запись: $evId  Занято: $recCount  Last: $maxId"
         val evc = evCode
-        tv_code.text = evc
+        bindingEdit.tvCode.text = evc
         val evt = evTitle
-        tv_title.text = evt
-        tv_date.text = evDate
+        bindingEdit.tvTitle.text = evt
+        bindingEdit.tvDate.text = evDate
         if (evCode == "pay") {
-            //var dd = dayOfMonth.toString()
-            //if (dd.length == 1) dd = "0$dd"
-            tv_date.text = "$evDate число месяца"
+            bindingEdit.tvDate.text = "$evDate число месяца"
         }
-        tv_fio.text = evFio
-        tv_description.text = evDesc
+        bindingEdit.tvFio.text = evFio
+        bindingEdit.tvDescription.text = evDesc
         val photo = evPhoto
         if (photo.contains("storage")) {
             val file = File(photo)
             Picasso.get()
                 .load(file)
                 .transform(RoundedCornersTransformation(16, 0))
-                .into(imPhoto)
+                .into(bindingEdit.imPhoto)
         } else {
             photoFileName = checkPhotoExist(photo, evc, evt)
             Picasso.get()
                 .load("file:///android_asset/images/$photoFileName")
                 .transform(RoundedCornersTransformation(16, 0))
-                .into(imPhoto)
+                .into(bindingEdit.imPhoto)
         }
     }
 
@@ -586,6 +584,7 @@ class EditActivity : AppCompatActivity() {
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             reqCode -> {
                 val tag = ""
@@ -639,18 +638,13 @@ class EditActivity : AppCompatActivity() {
     }
 
     private fun saveImg() {
-        val bitmap = im_photo.drawable.toBitmap()
+        val bitmap = bindingEdit.imPhoto.drawable.toBitmap()
         val filepath: File = Environment.getExternalStorageDirectory()
         val dir = File(filepath.absolutePath.toString() + "/Reminder/")
         dir.mkdir()
         val file = File(dir, "$evFio.jpg")
         Picasso.get().invalidate(file)   //  стираем из кэша Picasso старое изображение
         val outputStream = FileOutputStream(file)
-//        try {
-//            outputStream = FileOutputStream(file)
-//        } catch (e: FileNotFoundException) {
-//            e.printStackTrace()
-//        }
         bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
         try {
             outputStream.flush()
@@ -664,10 +658,4 @@ class EditActivity : AppCompatActivity() {
         }
         evPhoto = file.toString()
     }
-
-
 }
-
-
-
-

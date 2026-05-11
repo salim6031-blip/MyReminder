@@ -15,18 +15,16 @@ import android.view.MenuItem
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.salim_sarvarov.myreminder.R
 import com.salim_sarvarov.myreminder.adapter.MyAdapter
 import com.salim_sarvarov.myreminder.data.MyData
+import com.salim_sarvarov.myreminder.databinding.ActivityMainBinding
+import com.salim_sarvarov.myreminder.databinding.CalendarLayoutBinding
+import com.salim_sarvarov.myreminder.databinding.FindDialogLayoutBinding
 import com.salim_sarvarov.myreminder.screenshot.Screenshot
 import com.salim_sarvarov.myreminder.screenshot.Sharescreenshot
-import kotlinx.android.synthetic.main.activity_main.*
-import kotlinx.android.synthetic.main.calendar_layout.*
-import kotlinx.android.synthetic.main.calendar_layout.view.*
-import kotlinx.android.synthetic.main.find_dialog_layout.view.*
 import org.joda.time.LocalDate
 import org.joda.time.LocalDateTime.now
 import java.io.File
@@ -37,6 +35,7 @@ import java.io.IOException
 
 @Suppress("DEPRECATION")
 class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
     private val myData = ArrayList<MyData>()    // список найденных совпадений
     private var dataDay = "01"
     private var dataMonth = "01"
@@ -47,7 +46,6 @@ class MainActivity : AppCompatActivity() {
     private var monthArray = ArrayList<String>()  // 12 месяцев
     private lateinit var screenshot: Screenshot
     private lateinit var sharescreenshot: Sharescreenshot
-    private lateinit var constsView: ConstraintLayout
     private var dbHelper: DBHelper? = null
     private var db: SQLiteDatabase? = null
     private var numArray = ArrayList<String>()  // 5
@@ -55,7 +53,8 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("Recycle")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         dbHelper = DBHelper(this)
         db = dbHelper?.writableDatabase
@@ -69,14 +68,15 @@ class MainActivity : AppCompatActivity() {
 
         daysCount = 0
         checkDates(daysCount)
-        dateView.setOnClickListener {
-            val calDialogView =
-                LayoutInflater.from(this).inflate(R.layout.calendar_layout, null)
+
+        binding.dateView.setOnClickListener {
+            val bindingCalendar = CalendarLayoutBinding.inflate(LayoutInflater.from(this))
             val calBuilder = AlertDialog.Builder(this)
-                .setView(calDialogView)
+                .setView(bindingCalendar.root)
                 .setTitle("Выберите дату")
             val calAlertDialog = calBuilder.show()
-            calAlertDialog.calendarView.setOnDateChangeListener { _, year, month, dayOfMonth ->
+
+            bindingCalendar.calendarView.setOnDateChangeListener { _, year, month, dayOfMonth ->
                 var dd = dayOfMonth.toString()
                 if (dd.length == 1) dd = "0$dd"
                 var mm = (month + 1).toString()
@@ -84,23 +84,22 @@ class MainActivity : AppCompatActivity() {
                 val yyyy = year.toString()
                 lDate = LocalDate.parse("$yyyy-$mm-$dd")
                 val dToday = lDate.toString("d MMMM, EEEE")
-                dateView.text = dToday
+                binding.dateView.text = dToday
                 daysCount = 0
                 checkDates(daysCount)
             }
-            calDialogView.show_btn.setOnClickListener {
+
+            bindingCalendar.showBtn.setOnClickListener {
                 calAlertDialog.dismiss()
             }
         }
     }
 
     private fun init() {
-        constsView = findViewById(R.id.ConstsView)
         screenshot = Screenshot(this)
         sharescreenshot = Sharescreenshot()
         monthArray.addAll(resources.getStringArray(R.array.month_array))
-        val recyclerView = findViewById<RecyclerView>(R.id.recyclerView)
-        recyclerView.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
+        binding.recyclerView.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -111,7 +110,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDate(days_c: Int) {
         val dToday = lDate.plusDays(days_c).toString("d MMMM, EEEE")
-        if (days_c == 0) dateView.text = "Сегодня $dToday" else dateView.text = dToday
+        if (days_c == 0) binding.dateView.text = "Сегодня $dToday" else binding.dateView.text = dToday
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -135,13 +134,13 @@ class MainActivity : AppCompatActivity() {
             }
 
             R.id.calendar_show -> {
-                val calDialogView =
-                    LayoutInflater.from(this).inflate(R.layout.calendar_layout, null)
+                val bindingCalendar = CalendarLayoutBinding.inflate(LayoutInflater.from(this))
                 val calBuilder = AlertDialog.Builder(this)
-                    .setView(calDialogView)
+                    .setView(bindingCalendar.root)
                     .setTitle("Выберите дату")
                 val calAlertDialog = calBuilder.show()
-                calAlertDialog.calendarView.setOnDateChangeListener { _, year, month, dayOfMonth ->
+
+                bindingCalendar.calendarView.setOnDateChangeListener { _, year, month, dayOfMonth ->
                     var dd = dayOfMonth.toString()
                     if (dd.length == 1) dd = "0$dd"
                     var mm = (month + 1).toString()
@@ -149,11 +148,12 @@ class MainActivity : AppCompatActivity() {
                     val yyyy = year.toString()
                     lDate = LocalDate.parse("$yyyy-$mm-$dd")
                     val dToday = lDate.toString("d MMMM, EEEE")
-                    dateView.text = dToday
+                    binding.dateView.text = dToday
                     daysCount = 0
                     checkDates(daysCount)
                 }
-                calDialogView.show_btn.setOnClickListener {
+
+                bindingCalendar.showBtn.setOnClickListener {
                     calAlertDialog.dismiss()
                 }
             }
@@ -174,7 +174,7 @@ class MainActivity : AppCompatActivity() {
                     val startTime = System.currentTimeMillis()
                     insertRecordsFromAssets()
                     val diff = System.currentTimeMillis() - startTime
-                    dateView.text = ("Time: $diff ms")
+                    binding.dateView.text = ("Time: $diff ms")
                     Toast.makeText(
                         this,
                         "Настройки и база данных в исходном состоянии!",
@@ -188,11 +188,6 @@ class MainActivity : AppCompatActivity() {
             }
 
             R.id.about_app -> {
-//                db?.delete("events", null, null)
-//                val startTime = System.currentTimeMillis()
-//                insertRecords()
-//                val diff = System.currentTimeMillis() - startTime
-//                dateView.text = ("Time: $diff ms")
                 return true
             }
 
@@ -201,14 +196,14 @@ class MainActivity : AppCompatActivity() {
             }
 
             R.id.find -> {
-                val mDialogView =
-                    LayoutInflater.from(this).inflate(R.layout.find_dialog_layout, null)
+                val bindingFind = FindDialogLayoutBinding.inflate(LayoutInflater.from(this))
                 val mBuilder = AlertDialog.Builder(this)
-                    .setView(mDialogView)
+                    .setView(bindingFind.root)
                     .setTitle("Поиск по ФИО или событию")
                 val mAlertDialog = mBuilder.show()
-                mDialogView.SearchBtn.setOnClickListener {
-                    val arg1 = "%${mDialogView.dialogNameEt.text}%"
+
+                bindingFind.SearchBtn.setOnClickListener {
+                    val arg1 = "%${bindingFind.dialogNameEt.text}%"
                     val selectQuery = "SELECT * FROM " + DBHelper.TABLE_EVENTS + " WHERE " +
                             DBHelper.KEY_FIO + " like ?" +
                             " OR " +
@@ -221,7 +216,8 @@ class MainActivity : AppCompatActivity() {
                     queryDB(selectQuery, argArray)
                     mAlertDialog.dismiss()
                 }
-                mDialogView.CheckBtn.setOnClickListener {
+
+                bindingFind.CheckBtn.setOnClickListener {
                     mAlertDialog.dismiss()
                 }
             }
@@ -234,8 +230,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val outputStream = FileOutputStream(file)
                     val database: SQLiteDatabase = dbHelper!!.readableDatabase
-                    val c =
-                        database.query(DBHelper.TABLE_EVENTS, null, null, null, null, null, null)
+                    val c = database.query(DBHelper.TABLE_EVENTS, null, null, null, null, null, null)
                     if (c != null) {
                         if (c.moveToFirst()) {
                             do {
@@ -260,10 +255,10 @@ class MainActivity : AppCompatActivity() {
                 val startTime = System.currentTimeMillis()
                 insertRecordsFromSd()
                 val diff = System.currentTimeMillis() - startTime
-                dateView.text = ("Time: $diff ms")
+                binding.dateView.text = ("Time: $diff ms")
                 lDate = LocalDate(now())
                 checkDates(daysCount)
-                Toast.makeText(this, "База импоритрована из папки 'Reminder'", Toast.LENGTH_LONG)
+                Toast.makeText(this, "База импортирована из папки 'Reminder'", Toast.LENGTH_LONG)
                     .show()
             }
 
@@ -284,18 +279,6 @@ class MainActivity : AppCompatActivity() {
         val ddataDay = lDate.plusDays(days_count).toString("dd")
         dataMonth = lDate.plusDays(days_count).toString("MM")
         dataYear = lDate.plusDays(days_count).toString("yyyy")
-
-        // вычисляем номер дня недели в месяце
-//        val dowStr = lDate.plusDays(days_count).toString("EEEE MMMM")
-//        val n = ((dataDay.toInt()-1) / 7) + 1
-//
-//        val num = 0
-//        val week = 6
-//        //val mon = 12
-//        var numEnd: String
-//        numEnd = dateStrEnd(num, week)
-//
-//        println("dowStr == $n $dowStr")
 
         val arg1 = "$dataDay ${monthArray[dataMonth.toInt() - 1]}"
         val arg2 = "$ddataDay.$dataMonth%"
@@ -323,11 +306,10 @@ class MainActivity : AppCompatActivity() {
                     var evTitle = c.getString(c.getColumnIndex("title"))
                     val evFio = c.getString(c.getColumnIndex("fio"))
                     if ((evCode == "bday") || (evCode == "dday") || (evCode == "marriage") || (evCode == "memory")) {
-                        if (evDate.length == 8) {    //   преобразуем дату дд.мм.гг в дд.мм.гггг
+                        if (evDate.length == 8) {
                             val nYear = evDate.split(".")
                             val iyy = nYear[2].toInt() + 2000
-                            evDate =
-                                if (iyy > dataYear.toInt()) "${nYear[0]}.${nYear[1]}.19${nYear[2]}" else "${nYear[0]}.${nYear[1]}.20${nYear[2]}"
+                            evDate = if (iyy > dataYear.toInt()) "${nYear[0]}.${nYear[1]}.19${nYear[2]}" else "${nYear[0]}.${nYear[1]}.20${nYear[2]}"
                         }
                         val age = (dataYear.toInt() - evDate.substring(6, 10).toInt())
                         var himEventDate = " - $age л"
@@ -345,11 +327,11 @@ class MainActivity : AppCompatActivity() {
             c.close()
         }
         val adapter = MyAdapter(myData)
-        recyclerView.adapter = adapter
+        binding.recyclerView.adapter = adapter
     }
 
     private fun checkPhotoExist(ev_mode: String, ev_title: String, ev_photo: String): String {
-        if ("storage" in ev_photo) {  // если есть имя файла с папки
+        if ("storage" in ev_photo) {
             photoName = ev_photo
         } else {
             val mg = resources.assets
@@ -377,20 +359,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun takeScreenshot() {
         val bitmap: Bitmap? = screenshot.getViewScreenshot(
-            constsView,
-            constsView.height,
-            constsView.width
+            binding.ConstsView,  // Обратите внимание на заглавную букву C
+            binding.ConstsView.height,
+            binding.ConstsView.width
         )
         bitmap?.let { screenshot.saveScreenshot(it) }
     }
 
     private fun shareScreenShot() {
-        val fileScreenshot =
-            File(this.getExternalFilesDir(null)!!.absolutePath + "/Screenshot/Screenshot.jpg")
+        val fileScreenshot = File(this.getExternalFilesDir(null)!!.absolutePath + "/Screenshot/Screenshot.jpg")
         startActivity(sharescreenshot.ShareFileScreensshot(fileScreenshot))
     }
 
-    private fun insertRecordsFromAssets() {  //import Csv From Asset()
+    private fun insertRecordsFromAssets() {
         val fileName = "events.csv"
         val hdList = (application.assets.open(fileName)).bufferedReader().useLines {
             it.toList()
@@ -418,9 +399,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun insertRecordsFromSd() {  //import Csv From SD()
+    private fun insertRecordsFromSd() {
         val filepath: File = getExternalStorageDirectory()
-        val dir = File(filepath.absolutePath.toString() + "/Download/")
+        val dir = File(filepath.absolutePath.toString() + "/Reminder/")
         val file = File(dir, "database.txt")
         val hdList = file.bufferedReader().useLines {
             it.toList()
@@ -455,10 +436,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        db!!.close()
+        db?.close()
     }
 }
-
-
-
-
