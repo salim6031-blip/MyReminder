@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+        <item android:title="На день назад"
+            android:icon="@drawable/ic_rewind"
+            android:id="@+id/day_minus"
+            app:showAsAction="always"/>
+
+        <item android:title="На сегодня"
+            android:icon="@drawable/ic_fixed"
+            android:id="@+id/today"
+            app:showAsAction="always"/>
+
+        <item android:title="На день вперед"
+            android:icon="@drawable/ic_forward"
+            android:id="@+id/day_plus"
+            app:showAsAction="always"/>
+
+        <item android:title="Календарь"
+            android:id="@+id/calendar_show"
+            app:showAsAction="never"/>
+
+        <item android:title="Найти событие"
+            android:id="@+id/find"
+            app:showAsAction="never"/>
+
+        <item
+            android:title="Поделиться..."
+            android:id="@+id/sharescreenshot"
+            app:showAsAction="never"/>
+
+        <item android:title="Новая запись"
+            android:id="@+id/add_new"
+            app:showAsAction="never"/>
+
+        <item android:title="Сброс данных"
+            android:id="@+id/reset_data"
+            app:showAsAction="never"/>
+
+        <item android:title="Экспорт базы на SD"
+            android:id="@+id/export_data"
+            app:showAsAction="never"/>
+
+        <item android:title="Импорт базы с SD"
+            android:id="@+id/import_data"
+            app:showAsAction="never"/>
+
+        <item android:title="О приложении"
+            android:id="@+id/about_app" />
+
+        <item android:title="Выход"
+            android:id="@+id/exit_app" />
+</menu>

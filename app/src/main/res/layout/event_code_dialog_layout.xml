@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
+
+    <RadioGroup
+        android:id="@+id/radioGroup"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <RadioButton
+            android:id="@+id/rb_holiday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Праздник (holiday)" />
+
+        <RadioButton
+            android:id="@+id/rb_memory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Памятное событие (memory)" />
+
+        <RadioButton
+            android:id="@+id/rb_bday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="День рождения (bday)" />
+
+        <RadioButton
+            android:id="@+id/rb_dday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="День памяти (dday)" />
+
+        <RadioButton
+            android:id="@+id/rb_marriage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="День бракосочетания (marriage)" />
+
+        <RadioButton
+            android:id="@+id/rb_pay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ежемесячно (pay)" />
+
+        <RadioButton
+            android:id="@+id/rb_day_of_week"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="По дням недели (dayofweek)" />
+
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/cancel_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
+        android:text="ОТМЕНА"
+        android:textColor="@color/editBtnTextColor"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/ok_btn"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/radioGroup" />
+
+    <TextView
+        android:id="@+id/ok_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ВВОД"
+        android:textColor="@color/editBtnTextColor"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="@+id/radioGroup"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toEndOf="@+id/cancel_btn"
+        app:layout_constraintTop_toTopOf="@+id/cancel_btn" />
+</androidx.constraintlayout.widget.ConstraintLayout>

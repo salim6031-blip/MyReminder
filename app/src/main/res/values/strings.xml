@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Незабудка</string>
+    <string name="search_text">Введите ключевое слово</string>
+    <string name="SearchBtn_text">НАЙТИ</string>
+    <string name="Search_hint">Что ищем?</string>
+    <string name="CancelBtn_text">ОТМЕНА</string>
+    <string name="search_hint">(примеры: роза, + , pay, 1960, свет)</string>
+</resources>
